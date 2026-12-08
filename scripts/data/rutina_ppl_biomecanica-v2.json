@@ -1,0 +1,730 @@
+{
+  "metadata": {
+    "titulo": "Rutina PPL 4 Días Rotativos - Biomecánica y Cues Técnicos (Catálogo Completo)",
+    "version": "2.0",
+    "nivel": "Principiante (0 a 12 meses de entrenamiento constante)",
+    "frecuencia": "4 días por semana (Frecuencia 1.5 rotativa, cada grupo muscular se entrena aprox. cada 5 días)",
+    "reglas_volumen": {
+      "series_semanales_objetivo": "8 a 12 series efectivas por grupo muscular por semana",
+      "criterio_conteo": "Multiarticulares cuentan como 1 serie para el músculo principal y 0.5 series para los sinergistas",
+      "ejercicios_por_sesion": "4 a 6 ejercicios máximo",
+      "ajuste_rotativo": "En la semana en que un patrón se repite 2 veces, se reducen las series por sesión para mantenerse entre 8 y 12 series semanales"
+    },
+    "parametros_carga": {
+      "rango_reps_multiarticulares": "6 a 10 repeticiones (priorizando control técnico y trayectoria estable)",
+      "rango_reps_accesorios": "10 a 15 repeticiones (priorizando conexión mente-músculo y tolerancia articular)",
+      "proximidad_al_fallo": "RIR 2 a 3 (evitar el fallo muscular absoluto en ejercicios libres complejos durante los primeros 3 meses)",
+      "descanso_multiarticulares_pesados_min": "2.5 a 3 minutos",
+      "descanso_accesorios_maquinas_poleas_min": "1.5 a 2 minutos"
+    },
+    "modelo_progresion": {
+      "nombre": "Doble Progresión",
+      "pasos": [
+        "Fijar un rango de repeticiones (ej. 3 series de 8 a 12 repeticiones).",
+        "Mantener el mismo peso sesión tras sesión hasta completar el límite superior del rango en todas las series con técnica estricta y sin bajar de RIR 2.",
+        "Subir la carga el mínimo incremento posible (+1.25 kg o +2.5 kg por lado, o el siguiente bloque de la máquina) y volver al límite inferior del rango."
+      ]
+    }
+  },
+  "rotacion_semanal": [
+    {
+      "semana": 1,
+      "sesiones": [
+        "Push",
+        "Pull",
+        "Legs",
+        "Push"
+      ],
+      "patron_repetido": "Push"
+    },
+    {
+      "semana": 2,
+      "sesiones": [
+        "Pull",
+        "Legs",
+        "Push",
+        "Pull"
+      ],
+      "patron_repetido": "Pull"
+    },
+    {
+      "semana": 3,
+      "sesiones": [
+        "Legs",
+        "Push",
+        "Pull",
+        "Legs"
+      ],
+      "patron_repetido": "Legs"
+    }
+  ],
+  "fundamentos_biomecanicos": {
+    "por_que_combinar_empuje_plano_e_inclinado": [
+      "El pectoral mayor es un músculo convergente con un origen amplio (clavícula, esternón, cartílagos costales y aponeurosis del oblicuo), por lo que necesita estímulos desde distintos ángulos para un desarrollo completo.",
+      "Con pesos libres la gravedad actúa siempre verticalmente hacia abajo; variar la inclinación del banco (0° plano vs. 30° inclinado) cambia la línea de tracción y permite enfatizar las fibras claviculares (pectoral superior) en el press inclinado frente al estímulo global del press plano."
+    ]
+  },
+  "dias": {
+    "Push": {
+      "descripcion": "Movimientos en los que se aleja una carga del centro del cuerpo (flexión horizontal y flexión del hombro, abducción del hombro y extensión del codo).",
+      "musculos_objetivo": [
+        "Pectoral mayor",
+        "Deltoides anterior",
+        "Deltoides lateral",
+        "Tríceps braquial"
+      ],
+      "ejercicios": [
+        {
+          "orden": 1,
+          "id": "press_banca_plano",
+          "nombre": "Press de banca plano con mancuernas o máquina",
+          "es_principal": true,
+          "patron_biomecanico": "Empuje horizontal (aducción horizontal de hombro + extensión de codo)",
+          "series_semana_1_sesion": "3",
+          "series_semana_2_sesiones": "2",
+          "repeticiones": "8-10",
+          "rir": "2-3",
+          "descanso_min": "2.5-3",
+          "musculos": {
+            "principales": [
+              "Pectoral mayor",
+              "Deltoides anterior",
+              "Tríceps braquial"
+            ],
+            "sinergistas": [
+              "Deltoides anterior (asistencia en flexión horizontal)",
+              "Tríceps braquial (extensión final del codo)"
+            ],
+            "estabilizadores": [
+              "Manguito rotador",
+              "Estabilizadores escapulares (trapecio y romboides)",
+              "Core y piernas (leg drive para estabilidad sobre el banco)"
+            ]
+          },
+          "biomecanica": "El punto de estancamiento aparece al despegar la carga del pecho (cerca de 90° de flexión de codo con cargas máximas). Con mancuernas exige especialmente en la zona media del recorrido. Abrir mucho los codos aumenta el torque sobre el hombro; recogerlos redistribuye el esfuerzo entre pectoral, deltoides y tríceps.",
+          "cues_tecnicos": [
+            "Pies firmes en el suelo (apenas por detrás de las rodillas).",
+            "Juntar y bajar las escápulas (retracción y depresión) creando una base estable y un arco lumbar moderado, con glúteos y cabeza apoyados.",
+            "Usar un ancho de agarre medio (< 1.5 veces el ancho de hombros) con muñecas rectas y la carga sobre el talón de la mano.",
+            "Mantener los codos entre 45° y 70° respecto al tronco al descender.",
+            "Tomar aire antes de bajar y mantenerlo hasta superar el punto más difícil de la subida."
+          ],
+          "errores_comunes": [
+            "Abrir los codos a 90° respecto al torso.",
+            "Rebotar la carga en el pecho o despegar los glúteos del banco.",
+            "Descontrolar la fase excéntrica o dejar las escápulas sueltas."
+          ]
+        },
+        {
+          "orden": 2,
+          "id": "press_inclinado_30",
+          "nombre": "Press inclinado en máquina o multipower (30°)",
+          "es_principal": true,
+          "patron_biomecanico": "Empuje inclinado (énfasis en fibras claviculares)",
+          "series_semana_1_sesion": "3",
+          "series_semana_2_sesiones": "2",
+          "repeticiones": "8-10",
+          "rir": "2-3",
+          "descanso_min": "2.5-3",
+          "musculos": {
+            "principales": [
+              "Pectoral superior (fibras claviculares)",
+              "Deltoides anterior"
+            ],
+            "sinergistas": [
+              "Tríceps braquial"
+            ],
+            "estabilizadores": [
+              "Manguito rotador",
+              "Estabilizadores escapulares (retracción y depresión)",
+              "Core y piernas (leg drive)"
+            ]
+          },
+          "biomecanica": "La inclinación de 30°–35° maximiza el estímulo sobre las fibras claviculares del pectoral superior. La máquina o multipower aporta alta estabilidad externa y trayectoria guiada para principiantes.",
+          "cues_tecnicos": [
+            "Ajustar el respaldo entre 30° y 35° (sin superar los 45°).",
+            "Pies firmes empujando con los talones (leg drive), ligero arco en espalda alta, glúteos apoyados y escápulas retraídas y bajas.",
+            "Imaginar 'llevar los codos hacia las caderas' manteniéndolos a ~45° respecto al torso.",
+            "Alinear muñeca, codo y hombro en vertical en el punto más bajo.",
+            "Seguir una trayectoria ligeramente diagonal hacia la parte superior del pecho/esternón con tempo controlado (2-3 s bajada, pausa 0.5-1 s, 1-2 s subida)."
+          ],
+          "errores_comunes": [
+            "Inclinar el banco por encima de 45° (sobrecarga el deltoides anterior).",
+            "Abrir los codos en T a 90°.",
+            "Rebotar en el pecho o perder la alineación vertical de muñeca-codo."
+          ]
+        },
+        {
+          "orden": 3,
+          "id": "press_militar_sentado",
+          "nombre": "Press militar sentado con mancuernas",
+          "es_principal": false,
+          "patron_biomecanico": "Empuje vertical (flexión/abducción de hombro)",
+          "series_semana_1_sesion": "2-3",
+          "series_semana_2_sesiones": "2",
+          "repeticiones": "8-12",
+          "rir": "2-3",
+          "descanso_min": "2.5-3",
+          "musculos": {
+            "principales": [
+              "Deltoides anterior",
+              "Deltoides lateral",
+              "Tríceps braquial"
+            ],
+            "sinergistas": [
+              "Tríceps braquial (extensión final del codo)",
+              "Pectoral clavicular (asistencia leve según inclinación)"
+            ],
+            "estabilizadores": [
+              "Manguito rotador",
+              "Serrato anterior",
+              "Trapecio y romboides (rotación escapular)",
+              "Core (control lumbo-pélvico)"
+            ]
+          },
+          "biomecanica": "Al realizarse sentado resulta más difícil mantener la pelvis neutra, por lo que un respaldo inclinado a 75°–80° (~105°–110°) con pies apoyados evita la hiperextensión lumbar. Los codos adelantados 30°–45° en el plano escapular reducen el estrés en el hombro y permiten la rotación superior natural de la escápula.",
+          "cues_tecnicos": [
+            "Ajustar el respaldo entre 75° y 80° (~105°–110°) y apoyar firmemente los pies en el suelo.",
+            "Mantener los codos ligeramente adelantados (30°–45° en el plano escapular), evitando abrirlos en cruz a 90°.",
+            "Mantener abdomen activo y pelvis neutra, permitiendo que las escápulas roten libremente hacia arriba al empujar.",
+            "Subir con trayectoria ligeramente convergente sin chocar las mancuernas arriba ni bloquear los codos de golpe.",
+            "Controlar la fase excéntrica bajando hasta la altura de la barbilla o los hombros."
+          ],
+          "errores_comunes": [
+            "Hiperextender la zona lumbar al relajar el abdomen contra el respaldo.",
+            "Abrir los codos a 90° en cruz o intentar pegar las escápulas rígidamente al banco.",
+            "Dejar caer las mancuernas rápido en la bajada o chocarlas arriba."
+          ]
+        },
+        {
+          "orden": 4,
+          "id": "elevaciones_laterales",
+          "nombre": "Elevaciones laterales con mancuernas o polea",
+          "es_principal": false,
+          "patron_biomecanico": "Abducción pura de hombro en plano escapular",
+          "series_semana_1_sesion": "3",
+          "series_semana_2_sesiones": "2",
+          "repeticiones": "12-15",
+          "rir": "2",
+          "descanso_min": "1.5-2",
+          "musculos": {
+            "principales": [
+              "Deltoides lateral (medio)"
+            ],
+            "sinergistas": [
+              "Deltoides anterior (en plano escapular)",
+              "Trapecio superior (rotación escapular)"
+            ],
+            "estabilizadores": [
+              "Manguito rotador",
+              "Serrato anterior",
+              "Core (estabilidad del torso)"
+            ]
+          },
+          "biomecanica": "Con el brazo pegado al cuerpo el torque es mínimo y alcanza su máximo cerca de la horizontal con mancuerna; la polea reorienta la resistencia para aportar tensión desde el inicio del recorrido. Elevar el brazo requiere rotación superior escapular para evitar el choque subacromial.",
+          "cues_tecnicos": [
+            "Inclinar ligeramente el torso hacia delante (10°–15°) y elevar en el plano escapular.",
+            "Mantener una ligera flexión fija en los codos sin dejar que queden por debajo de las manos.",
+            "Subir hasta la altura de los hombros (horizontal) sin encoger el trapecio.",
+            "Controlar la bajada en 3–4 segundos sin usar balanceo corporal."
+          ],
+          "errores_comunes": [
+            "Usar demasiado peso y balancear el cuerpo para impulsar la carga.",
+            "Subir los brazos por encima de la altura de los hombros (> 90°).",
+            "Encoger los hombros hacia las orejas o dejar los codos por debajo de las manos."
+          ]
+        },
+        {
+          "orden": 5,
+          "id": "extension_triceps_polea",
+          "nombre": "Extensión de tríceps en polea alta (cuerda o barra)",
+          "es_principal": false,
+          "patron_biomecanico": "Extensión de codo (hombro neutro)",
+          "series_semana_1_sesion": "3",
+          "series_semana_2_sesiones": "2",
+          "repeticiones": "10-15",
+          "rir": "2",
+          "descanso_min": "1.5-2",
+          "musculos": {
+            "principales": [
+              "Tríceps braquial (cabeza lateral y medial)"
+            ],
+            "sinergistas": [
+              "Tríceps braquial (cabeza larga en posición neutra)",
+              "Antebrazo (agarre)"
+            ],
+            "estabilizadores": [
+              "Core (estabilidad del torso)",
+              "Deltoides posterior y dorsal ancho (fijación del hombro)"
+            ]
+          },
+          "biomecanica": "La polea redirige la fuerza para mantener tensión continua durante todo el arco de extensión del codo con el hombro en posición neutra.",
+          "cues_tecnicos": [
+            "Inclinar ligeramente el torso al frente con rodillas semiflexionadas para mayor estabilidad.",
+            "Mantener los hombros neutros y los codos pegados a los lados del cuerpo durante toda la serie.",
+            "Extender los brazos por completo buscando máxima tensión en el tríceps y controlar la subida."
+          ],
+          "errores_comunes": [
+            "Separar los codos del cuerpo o mover los brazos completos en lugar de solo el antebrazo.",
+            "Balancear el tronco para impulsar la carga.",
+            "No completar la extensión del codo en cada repetición."
+          ]
+        }
+      ]
+    },
+    "Pull": {
+      "descripcion": "Movimientos en los que se acerca una carga hacia el cuerpo o se tracciona el tronco hacia un punto fijo (extensión y aducción del hombro, retracción/depresión escapular, flexión del codo y abducción horizontal).",
+      "musculos_objetivo": [
+        "Dorsal ancho",
+        "Trapecio medio e inferior",
+        "Romboides",
+        "Deltoides posterior",
+        "Bíceps braquial",
+        "Braquial anterior",
+        "Braquiorradial"
+      ],
+      "ejercicios": [
+        {
+          "orden": 1,
+          "id": "jalon_al_pecho",
+          "nombre": "Jalón al pecho en polea alta (agarre neutro o prono ancho)",
+          "es_principal": true,
+          "patron_biomecanico": "Tracción vertical (aducción/extensión de hombro)",
+          "series_semana_1_sesion": "3",
+          "series_semana_2_sesiones": "2",
+          "repeticiones": "8-12",
+          "rir": "2-3",
+          "descanso_min": "2.5-3",
+          "musculos": {
+            "principales": [
+              "Dorsal ancho",
+              "Redondo mayor",
+              "Bíceps braquial"
+            ],
+            "sinergistas": [
+              "Bíceps braquial",
+              "Braquial anterior",
+              "Romboides y trapecio medio (al final del recorrido)"
+            ],
+            "estabilizadores": [
+              "Core (sujeción del tronco contra la tracción)",
+              "Antebrazos (agarre)"
+            ]
+          },
+          "biomecanica": "La tracción vertical trabaja la aducción y extensión del hombro. Mantener el tronco con una inclinación estable de 10°–20° evita que el impulso lumbar robe tensión al dorsal.",
+          "cues_tecnicos": [
+            "Fijar el rodillo firmemente sobre los muslos con pies apoyados y rodillas a 90°.",
+            "Tomar la barra un poco más ancho que los hombros.",
+            "Iniciar bajando los omóplatos ('guardar los hombros en los bolsillos de atrás').",
+            "Dirigir el movimiento pensando en 'llevar el codo hacia la cadera o costillas' en lugar de tirar con las manos.",
+            "Mantener el pecho alto con inclinación estable de 10°–20° y llevar la barra hacia las clavículas.",
+            "Controlar el retorno hasta estirar por completo los brazos arriba."
+          ],
+          "errores_comunes": [
+            "Tirar con las manos/bíceps encogiendo los hombros.",
+            "Tumbarse hacia atrás más de 30° para usar impulso.",
+            "Bajar la barra tras nuca o acortar el recorrido superior."
+          ]
+        },
+        {
+          "orden": 2,
+          "id": "remo_apoyo_pecho",
+          "nombre": "Remo sentado en máquina con apoyo al pecho",
+          "es_principal": true,
+          "patron_biomecanico": "Tracción horizontal (retracción escapular + extensión de hombro)",
+          "series_semana_1_sesion": "3",
+          "series_semana_2_sesiones": "2",
+          "repeticiones": "8-12",
+          "rir": "2-3",
+          "descanso_min": "2.5-3",
+          "musculos": {
+            "principales": [
+              "Dorsal ancho",
+              "Romboides mayor y menor",
+              "Trapecio medio e inferior",
+              "Redondo mayor"
+            ],
+            "sinergistas": [
+              "Bíceps braquial",
+              "Braquial anterior",
+              "Braquiorradial",
+              "Deltoides posterior"
+            ],
+            "estabilizadores": [
+              "Manguito rotador (estabilización articular del hombro); el apoyo al pecho minimiza la carga en erectores espinales y glúteos"
+            ]
+          },
+          "biomecanica": "El apoyo pectoral suprime el balanceo y reduce la participación estabilizadora del tronco, aislando la musculatura de la espalda.",
+          "cues_tecnicos": [
+            "Ajustar el asiento para que la almohadilla quede a la altura del esternón (no del cuello).",
+            "Mantener los hombros bajos y atrás; iniciar retrayendo las escápulas.",
+            "Pensar en 'llevar los codos hacia atrás' (rozando el cuerpo en agarre neutro o ligeramente abiertos en agarre ancho) en lugar de doblar los brazos.",
+            "Mantener el pecho pegado al apoyo y sostener la contracción escapular 1–2 segundos.",
+            "Devolver los mangos de forma controlada (excéntrica el doble de lenta que el tirón)."
+          ],
+          "errores_comunes": [
+            "Despegar el pecho de la almohadilla para impulsarse.",
+            "Encoger los hombros hacia las orejas al traccionar.",
+            "Tirar demasiado alto o alejar los codos aumentando el estrés innecesario."
+          ]
+        },
+        {
+          "orden": 3,
+          "id": "remo_unilateral_mancuerna",
+          "nombre": "Remo unilateral con mancuerna apoyado en banco",
+          "es_principal": false,
+          "patron_biomecanico": "Tracción horizontal unilateral (mayor recorrido en estiramiento)",
+          "series_semana_1_sesion": "2-3",
+          "series_semana_2_sesiones": "2",
+          "repeticiones": "10-12",
+          "rir": "2-3",
+          "descanso_min": "2.5-3",
+          "musculos": {
+            "principales": [
+              "Dorsal ancho",
+              "Espalda media (romboides y trapecio medio)"
+            ],
+            "sinergistas": [
+              "Flexores de codo (bíceps braquial, braquial anterior, braquiorradial)",
+              "Redondo mayor",
+              "Deltoides posterior"
+            ],
+            "estabilizadores": [
+              "Core (control antirrotación del tronco)",
+              "Musculatura escapular y miembro de apoyo (mano y rodilla en banco)"
+            ]
+          },
+          "biomecanica": "Permite un mayor rango de movimiento en estiramiento para el dorsal ancho. Alejar la carga del cuerpo aumenta el brazo de momento y la demanda estabilizadora; traccionar cerca del cuerpo hacia la cadera/abdomen concentra el trabajo en la espalda.",
+          "cues_tecnicos": [
+            "Apoyar firmemente la mano y la rodilla contraria en el banco manteniendo la espalda neutra.",
+            "Iniciar el tirón llevando el codo hacia atrás y hacia la cadera/abdomen, pegado al cuerpo.",
+            "Evitar rotar el tronco al subir la mancuerna y controlar el descenso hasta estirar el dorsal."
+          ],
+          "errores_comunes": [
+            "Rotar el tronco al tirar de la mancuerna para generar impulso.",
+            "No apoyar con firmeza la mano y rodilla contraria en el banco.",
+            "Tirar solo con el brazo/bíceps sin activar la espalda o alejar la carga del cuerpo."
+          ]
+        },
+        {
+          "orden": 4,
+          "id": "pajaros_o_face_pull",
+          "nombre": "Pájaros en máquina (Peck Deck inverso) o Face Pull",
+          "es_principal": false,
+          "patron_biomecanico": "Abducción horizontal y rotación externa de hombro",
+          "series_semana_1_sesion": "3",
+          "series_semana_2_sesiones": "2-3",
+          "repeticiones": "12-15",
+          "rir": "2",
+          "descanso_min": "1.5-2",
+          "musculos": {
+            "principales": [
+              "Deltoides posterior",
+              "Trapecio medio",
+              "Manguito rotador (infraespinoso y rotadores externos)"
+            ],
+            "sinergistas": [
+              "Deltoides medio",
+              "Romboides"
+            ],
+            "estabilizadores": [
+              "Core (en face pull de pie)",
+              "Fijadores escapulares (el apoyo pectoral en máquina reduce la demanda del tronco)"
+            ]
+          },
+          "biomecanica": "Trabaja la abducción horizontal y rotación externa del hombro. En peck deck inverso, el apoyo pectoral y la trayectoria guiada eliminan inercias lumbares y maximizan la activación aislada del deltoides posterior (especialmente con agarre neutro); en face pull, la polea a la altura de la cara aporta tensión constante.",
+          "cues_tecnicos": [
+            "En máquina (peck deck inverso): alinear los hombros con el eje de giro, mantener el pecho pegado al respaldo y usar agarre neutro.",
+            "Mantener los hombros bajos (lejos de las orejas) y los codos ligeramente flexionados y fijos.",
+            "Separar los codos en arco (o tirar hacia la cara separando las manos en face pull) sin forzar el rango detrás del tronco.",
+            "Hacer una pausa breve en contracción y controlar el regreso en la fase excéntrica."
+          ],
+          "errores_comunes": [
+            "Usar peso excesivo despegando el pecho del respaldo o generando impulso corporal.",
+            "Encoger los hombros hacia las orejas haciendo que domine el trapecio superior.",
+            "Tirar solo con los brazos o no separar las manos al final en el face pull."
+          ]
+        },
+        {
+          "orden": 5,
+          "id": "curl_biceps",
+          "nombre": "Curl de bíceps con barra Z o mancuernas alterno",
+          "es_principal": false,
+          "patron_biomecanico": "Flexión de codo y supinación del antebrazo",
+          "series_semana_1_sesion": "3",
+          "series_semana_2_sesiones": "2-3",
+          "repeticiones": "10-12",
+          "rir": "2",
+          "descanso_min": "1.5-2",
+          "musculos": {
+            "principales": [
+              "Bíceps braquial",
+              "Braquial anterior"
+            ],
+            "sinergistas": [
+              "Braquiorradial",
+              "Flexores del antebrazo"
+            ],
+            "estabilizadores": [
+              "Deltoides anterior (fijación del hombro)",
+              "Core (estabilidad del tronco de pie)"
+            ]
+          },
+          "biomecanica": "En el curl con mancuerna, el torque es mínimo al inicio, máximo en la zona media (antebrazo horizontal, ~90° de flexión de codo) y menor en la flexión completa (curva en campana). La supinación maximiza la participación del bíceps braquial.",
+          "cues_tecnicos": [
+            "Mantener los codos pegados a los lados del cuerpo y fijos durante todo el movimiento.",
+            "Subir el peso flexionando el codo de forma controlada sin adelantar los codos ni balancear el torso.",
+            "Extender los brazos por completo de manera controlada en la bajada."
+          ],
+          "errores_comunes": [
+            "Balancear el cuerpo o usar impulso de hombro/cadera para subir la carga.",
+            "Adelantar o separar los codos del torso.",
+            "No completar la extensión del brazo en la bajada o bajar demasiado rápido."
+          ]
+        }
+      ]
+    },
+    "Legs": {
+      "descripcion": "Movimientos dominantes de rodilla, dominantes de cadera y estabilización lumbo-pélvica.",
+      "musculos_objetivo": [
+        "Cuádriceps",
+        "Isquiosurales",
+        "Glúteo mayor y medio",
+        "Aductores",
+        "Tríceps sural (gastrocnemio y sóleo)",
+        "Core"
+      ],
+      "ejercicios": [
+        {
+          "orden": 1,
+          "id": "prensa_piernas_45",
+          "nombre": "Prensa de piernas inclinada (45°) o Sentadilla Goblet",
+          "es_principal": true,
+          "patron_biomecanico": "Dominante de rodilla (extensión simultánea de rodilla y cadera)",
+          "series_semana_1_sesion": "3",
+          "series_semana_2_sesiones": "2",
+          "repeticiones": "8-12",
+          "rir": "2-3",
+          "descanso_min": "2.5-3",
+          "musculos": {
+            "principales": [
+              "Cuádriceps",
+              "Glúteo mayor"
+            ],
+            "sinergistas": [
+              "Isquiosurales",
+              "Aductores"
+            ],
+            "estabilizadores": [
+              "Core (fijación pélvica contra el respaldo o estabilidad axial en Goblet)",
+              "Musculatura de la pantorrilla (estabilidad del tobillo)"
+            ]
+          },
+          "biomecanica": "La prensa a 45° fortalece cuádriceps y glúteos manteniendo la columna protegida frente a cargas axiales. En sentadilla, mayor inclinación de tronco aumenta demanda de cadera y mayor avance de rodilla aumenta demanda de rodilla.",
+          "cues_tecnicos": [
+            "Apoyar toda la espalda en el respaldo y colocar ambos pies separados en el centro de la plataforma.",
+            "Flexionar las rodillas lentamente hasta formar 90°, deteniéndose antes de que cadera o zona lumbar se despeguen.",
+            "Empujar con fuerza a través de los talones manteniendo las rodillas alineadas con la punta de los pies.",
+            "Detener la extensión justo antes de bloquear las rodillas arriba."
+          ],
+          "errores_comunes": [
+            "Bloquear las rodillas al final de la extensión.",
+            "Despegar la zona lumbar o cadera del asiento en el fondo.",
+            "Meter las rodillas hacia dentro (valgo de rodilla) al empujar."
+          ]
+        },
+        {
+          "orden": 2,
+          "id": "peso_muerto_rumano",
+          "nombre": "Peso muerto rumano (RDL) con mancuernas",
+          "es_principal": true,
+          "patron_biomecanico": "Bisagra de cadera (extensión de cadera con rodilla semirrígida)",
+          "series_semana_1_sesion": "3",
+          "series_semana_2_sesiones": "2",
+          "repeticiones": "8-10",
+          "rir": "2-3",
+          "descanso_min": "2.5-3",
+          "musculos": {
+            "principales": [
+              "Isquiosurales",
+              "Glúteo mayor",
+              "Erectores espinales"
+            ],
+            "sinergistas": [
+              "Dorsal ancho",
+              "Aductores",
+              "Trapecio",
+              "Deltoides posterior"
+            ],
+            "estabilizadores": [
+              "Core (incl. oblicuo externo)",
+              "Tríceps espinal (longísimo e iliocostocervical)",
+              "Multífido",
+              "Cuadrado lumbar"
+            ]
+          },
+          "biomecanica": "Exige rigidez espinal mediante coactivación abdominal y erectora para evitar rotaciones axiales y fuerzas de cizallamiento, mientras la cadera realiza el desplazamiento posterior.",
+          "cues_tecnicos": [
+            "Colocar los pies separados a la anchura de las caderas, planos y con puntas ligeramente hacia afuera.",
+            "Mantener una ligera flexión fija en las rodillas (sin convertirlo en sentadilla).",
+            "Activar core y dorsales con el pecho erguido, visualizando la columna como una 'tabla recta que se inclina'.",
+            "Descender manteniendo las mancuernas pegadas a los muslos y piernas.",
+            "Subir contrayendo glúteos e isquiotibiales de forma controlada."
+          ],
+          "errores_comunes": [
+            "Redondear o hiperextender la zona lumbar.",
+            "Alejar las mancuernas del cuerpo durante el descenso.",
+            "Usar impulso al subir o flexionar en exceso las rodillas."
+          ]
+        },
+        {
+          "orden": 3,
+          "id": "extensiones_cuadriceps",
+          "nombre": "Extensiones de cuádriceps en máquina",
+          "es_principal": false,
+          "patron_biomecanico": "Extensión aislada de rodilla (máxima tensión en acortamiento)",
+          "series_semana_1_sesion": "2-3",
+          "series_semana_2_sesiones": "2",
+          "repeticiones": "12-15",
+          "rir": "2",
+          "descanso_min": "1.5-2",
+          "musculos": {
+            "principales": [
+              "Cuádriceps (vastos y recto femoral)"
+            ],
+            "sinergistas": [
+              "Recto femoral (asistencia en extensión de rodilla con cadera flexionada)"
+            ],
+            "estabilizadores": [
+              "Core y glúteos (fijación de la pelvis al asiento)",
+              "Flexores dorsales del tobillo"
+            ]
+          },
+          "biomecanica": "Extensión aislada de rodilla con máxima tensión en acortamiento. Cuanto más distal se coloca la almohadilla (cerca del tobillo), mayor es el brazo de momento y el torque sobre la rodilla; alinear el eje de la rodilla con el pivote de la máquina evita errores mecánicos y estrés articular.",
+          "cues_tecnicos": [
+            "Alinear las rodillas con el pivote de giro de la máquina y colocar la almohadilla sobre la parte distal de la tibia (encima del tobillo).",
+            "Sujetarse a las agarraderas manteniendo glúteos y espalda pegados al asiento.",
+            "Extender las piernas por completo de forma controlada sin dar tirones ni bloquear bruscamente, y bajar despacio."
+          ],
+          "errores_comunes": [
+            "Usar impulso o demasiado peso despegando los glúteos del asiento.",
+            "Bloquear la rodilla con fuerza al final o no completar la extensión.",
+            "Dejar caer el peso rápido en la bajada o desalinear la rodilla del pivote."
+          ]
+        },
+        {
+          "orden": 4,
+          "id": "curl_femoral",
+          "nombre": "Curl femoral tumbado o sentado en máquina",
+          "es_principal": false,
+          "patron_biomecanico": "Flexión aislada de rodilla",
+          "series_semana_1_sesion": "3",
+          "series_semana_2_sesiones": "2",
+          "repeticiones": "10-15",
+          "rir": "2",
+          "descanso_min": "1.5-2",
+          "musculos": {
+            "principales": [
+              "Isquiosurales (incluye cabeza corta del bíceps femoral)"
+            ],
+            "sinergistas": [
+              "Gastrocnemio (ayuda en la flexión de rodilla)",
+              "Glúteo mayor (estabilización pélvica)"
+            ],
+            "estabilizadores": [
+              "Core (control lumbo-pélvico)",
+              "Tibial anterior (al jalar los dedos hacia las espinillas)"
+            ]
+          },
+          "biomecanica": "Flexión aislada de rodilla que entrena la cabeza corta del bíceps femoral (no trabajada en bisagras). En máquina sentado, la cadera flexionada (~90°) pre-estira los isquiosurales logrando mayor hipertrofia; en máquina tumbada, una ligera inclinación evita la hiperextensión lumbar.",
+          "cues_tecnicos": [
+            "Alinear las rodillas con el pivote de giro de la máquina y colocar el rodillo justo encima de los talones.",
+            "Mantener las caderas presionadas contra el asiento o banco durante toda la serie sin despegarlas.",
+            "En versión sentado: jalar los dedos de los pies hacia las espinillas para reducir la participación de los gemelos.",
+            "Controlar el regreso en 2–3 segundos hasta casi estirar por completo las piernas, sin que las placas toquen."
+          ],
+          "errores_comunes": [
+            "Levantar las caderas del asiento o banco para ayudar a mover el peso (sobrecarga lumbar).",
+            "Desalinear la rodilla del eje de la máquina o inclinar el torso hacia delante (en sentado).",
+            "Apresurar la fase excéntrica o acortar el recorrido sin estirar casi las piernas."
+          ]
+        },
+        {
+          "orden": 5,
+          "id": "elevacion_talones_pie",
+          "nombre": "Elevación de talones de pie en máquina",
+          "es_principal": false,
+          "patron_biomecanico": "Flexión plantar con rodilla extendida",
+          "series_semana_1_sesion": "3",
+          "series_semana_2_sesiones": "2",
+          "repeticiones": "12-15",
+          "rir": "2",
+          "descanso_min": "1.5-2",
+          "musculos": {
+            "principales": [
+              "Gastrocnemio (gemelos)"
+            ],
+            "sinergistas": [
+              "Sóleo (asistencia con rodilla extendida)"
+            ],
+            "estabilizadores": [
+              "Core y glúteos (alineación postural)",
+              "Músculos intrínsecos del pie y tibiales (control del tobillo)"
+            ]
+          },
+          "biomecanica": "La flexión plantar con rodillas extendidas prioriza al gastrocnemio frente al sóleo. Mantener la presión bajo el dedo gordo alinea el tobillo y aprovechar el estiramiento inferior mejora la tensión mecánica.",
+          "cues_tecnicos": [
+            "Colocar la parte delantera de los pies en el borde de la plataforma con las rodillas estiradas pero sin bloquear.",
+            "Bajar los talones al máximo para estirar bien los gemelos y hacer una breve pausa abajo.",
+            "Empujar a través del lado del dedo gordo subiendo todo lo posible y aguantar 1 segundo arriba.",
+            "Controlar la bajada en 2–3 segundos y usar el apoyo de manos solo para el equilibrio."
+          ],
+          "errores_comunes": [
+            "Hacer medias repeticiones rápidas con rebote sin llegar al estiramiento ni pausar arriba.",
+            "Desviar el peso hacia el dedo pequeño al subir en lugar de presionar con el dedo gordo.",
+            "Doblar las rodillas para ayudarse a subir (reduce el trabajo del gastrocnemio) o tirar con las manos."
+          ]
+        },
+        {
+          "orden": 6,
+          "id": "core_plancha_crunch",
+          "nombre": "Plancha abdominal frontal o Crunch en polea alta",
+          "es_principal": false,
+          "patron_biomecanico": "Estabilización anti-extensión / flexión de tronco",
+          "series_semana_1_sesion": "3",
+          "series_semana_2_sesiones": "2",
+          "repeticiones": "30-45s / 12-15",
+          "rir": "2",
+          "descanso_min": "1.5-2",
+          "musculos": {
+            "principales": [
+              "Recto abdominal",
+              "Transverso abdominal",
+              "Oblicuos"
+            ],
+            "sinergistas": [
+              "Glúteos (estabilización pélvica en plancha)",
+              "Flexores de cadera (estabilización estática)"
+            ],
+            "estabilizadores": [
+              "Serrato anterior y hombros (en plancha)",
+              "Erectores espinales y caderas (fijas sobre las rodillas en crunch en polea)"
+            ]
+          },
+          "biomecanica": "Combina estabilización anti-extensión (plancha) o flexión de columna cargada con tensión constante (crunch en polea alta). En flexión de tronco en decúbito supino, conviene no superar los 30°–40° ni sujetar los pies para no acentuar la lordosis lumbar.",
+          "cues_tecnicos": [
+            "En plancha frontal: contraer abdomen y glúteos manteniendo el cuerpo en línea recta y respirando con normalidad.",
+            "En crunch en polea alta: arrodillarse a ~60 cm de la torre con caderas fijas sobre las rodillas y codos fijos junto a la cabeza.",
+            "Flexionar la columna acercando la caja torácica hacia la pelvis (encorvando la espalda desde el abdomen) y pausar abajo.",
+            "Controlar el retorno sin dejar que el peso levante el torso ni doble las caderas."
+          ],
+          "errores_comunes": [
+            "En plancha: dejar caer la cadera, arquear la zona lumbar o elevar demasiado los glúteos.",
+            "En crunch en polea: tirar de la cuerda con los brazos o doblar las caderas en vez de flexionar la columna.",
+            "Usar demasiado peso y rebotar o perder la tensión en la parte alta."
+          ]
+        }
+      ]
+    }
+  }
+}

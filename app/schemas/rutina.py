@@ -1,15 +1,20 @@
 from datetime import datetime
 from uuid import UUID
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class EjercicioResumenOut(BaseModel):
     id: int
     nombre: str
     grupo_muscular: str
+    patron_movimiento: str = "general"
     mecanica: str
-    equipo_requerido: str | None
-    gif_url: str | None
+    equipo_requerido: str | None = None
+    musculos_secundarios: list[str] = Field(default_factory=list)
+    biomecanica: str | None = None
+    instrucciones: list[str] = Field(default_factory=list)
+    errores_comunes: list[str] = Field(default_factory=list)
+    gif_url: str | None = None
 
     model_config = {"from_attributes": True}
 
@@ -22,10 +27,11 @@ class RutinaEjercicioOut(BaseModel):
     reps_min: int
     reps_max: int
     rir_objetivo: int
-    tempo: str | None
+    tempo: str | None = None
     descanso_segundos: int
-    notas_tecnicas: str | None
+    notas_tecnicas: str | None = None
     ejercicio: EjercicioResumenOut
+    alternativas: list[EjercicioResumenOut] = Field(default_factory=list)
 
     model_config = {"from_attributes": True}
 
