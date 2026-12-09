@@ -21,5 +21,7 @@ class MembresiaUsuario(Base):
     atiende_domingos = Column(Boolean, default=False, nullable=False)
     activa = Column(Boolean, default=True, nullable=False)
     fecha_creacion = Column(DateTime, default=datetime.utcnow, nullable=False)
+    metodo_pago = Column(String(20), default="efectivo", nullable=False)  # efectivo | qr
+    monto = Column(Integer, default=0, nullable=False)
 
     usuario = relationship("Usuario", backref="membresias")

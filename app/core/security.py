@@ -64,3 +64,14 @@ def require_permission(permission_code: str):
         return current_user
 
     return permission_checker
+
+def require_role(*roles_permitidos: str):
+    def role_checker(current_user: Usuario = Depends(get_current_user)) -> Usuario:
+        if current_user.rol.nombre not in roles_permitidos:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Acceso restringido. Se requiere rol: {', '.join(roles_permitidos)}",
+            )
+        return current_user
+
+    return role_checker

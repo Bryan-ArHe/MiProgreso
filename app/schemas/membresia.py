@@ -10,7 +10,28 @@ class MembresiaCreate(BaseModel):
     dias_totales: int = Field(default=30, ge=1, le=365)
     fecha_inicio: date | None = None
     atiende_domingos: bool = False
+    metodo_pago: str = Field(default="efectivo", pattern="^(efectivo|qr)$")
+    monto: int = Field(default=0, ge=0)
 
+class AlumnoAdminItemOut(BaseModel):
+    usuario_id: UUID
+    nombre_completo: str
+    email: str
+    estado: str  # activa | por_vencer | vencida | agotada | sin_membresia
+    ingresos_consumidos: int = 0
+    ingresos_restantes: int = 0
+    dias_totales: int = 30
+    fecha_inicio: date | None = None
+    fecha_vencimiento: date | None = None
+    ingresos_registrados: list[date] = []
+    metodo_pago: str | None = None
+
+class PanelDuenoOut(BaseModel):
+    total_activos: int
+    total_por_vencer: int
+    total_sin_membresia: int
+    ingresos_hoy: int
+    alumnos: list[AlumnoAdminItemOut]
 
 class MembresiaOut(BaseModel):
     id: int

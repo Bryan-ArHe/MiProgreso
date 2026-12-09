@@ -3,10 +3,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import get_current_user
+from app.core.security import get_current_user, require_role
 from app.models.auth import Usuario
 from app.models.membresia import MembresiaUsuario
-from app.schemas.membresia import MembresiaCreate, MembresiaOut
+from app.schemas.membresia import MembresiaCreate, MembresiaOut, AlumnoAdminItemOut, PanelDuenoOut
 
 router = APIRouter(prefix="/membresia", tags=["Membresía y Control de Ingreso"])
 
@@ -86,9 +86,12 @@ def _serializar_membresia(m: MembresiaUsuario) -> MembresiaOut:
 def asignar_o_renovar_membresia(
     payload: MembresiaCreate,
     db: Session = Depends(get_db),
-    current_user: Usuario = Depends(get_current_user),
+    _: Usuario = Depends(require_role("admin")),
 ):
-    objetivo_id = payload.usuario_id or current_user.id
+    alumno = db.query(Usuario).filter(Usuario.id == payload.usuario_id).first()
+    if not alumno:
+        raise HTTPException(status_code=404, detail="Alumno no encontrado.")
+
     inicio = payload.fecha_inicio or date.today()
     vencimiento = _calcular_vencimiento_operativo(
         fecha_inicio=inicio,
@@ -97,12 +100,12 @@ def asignar_o_renovar_membresia(
     )
 
     db.query(MembresiaUsuario).filter(
-        MembresiaUsuario.usuario_id == objetivo_id,
+        MembresiaUsuario.usuario_id == payload.usuario_id,
         MembresiaUsuario.activa.is_(True),
     ).update({"activa": False})
 
     nueva = MembresiaUsuario(
-        usuario_id=objetivo_id,
+        usuario_id=payload.usuario_id,
         gimnasio_nombre=payload.gimnasio_nombre,
         gimnasio_direccion=payload.gimnasio_direccion,
         dias_totales=payload.dias_totales,
@@ -110,6 +113,8 @@ def asignar_o_renovar_membresia(
         fecha_vencimiento=vencimiento,
         ingresos_registrados=[],
         atiende_domingos=payload.atiende_domingos,
+        metodo_pago=payload.metodo_pago,
+        monto=payload.monto,
         activa=True,
     )
     db.add(nueva)
@@ -117,6 +122,78 @@ def asignar_o_renovar_membresia(
     db.refresh(nueva)
     return _serializar_membresia(nueva)
 
+
+@router.get("/admin/panel", response_model=PanelDuenoOut)
+def obtener_panel_dueno(
+    db: Session = Depends(get_db),
+    _: Usuario = Depends(require_role("admin")),
+):
+    hoy = date.today()
+    clientes = (
+        db.query(Usuario)
+        .join(Usuario.rol)
+        .filter(Usuario.rol.has(nombre="cliente"), Usuario.activo.is_(True))
+        .order_by(Usuario.fecha_creacion.desc())
+        .all()
+    )
+
+    activos = 0
+    por_vencer = 0
+    sin_membresia = 0
+    ingresos_hoy = 0
+    items: list[AlumnoAdminItemOut] = []
+
+    for c in clientes:
+        m = (
+            db.query(MembresiaUsuario)
+            .filter(MembresiaUsuario.usuario_id == c.id, MembresiaUsuario.activa.is_(True))
+            .first()
+        )
+        nombre = f"{c.nombres} {c.apellidos}".strip()
+
+        if not m:
+            sin_membresia += 1
+            items.append(
+                AlumnoAdminItemOut(
+                    usuario_id=c.id,
+                    nombre_completo=nombre,
+                    email=c.email,
+                    estado="sin_membresia",
+                )
+            )
+            continue
+
+        data = _serializar_membresia(m)
+        if hoy in data.ingresos_registrados:
+            ingresos_hoy += 1
+        if data.estado == "activa":
+            activos += 1
+        elif data.estado == "por_vencer":
+            activos += 1
+            por_vencer += 1
+
+        items.append(
+            AlumnoAdminItemOut(
+                usuario_id=c.id,
+                nombre_completo=nombre,
+                email=c.email,
+                estado=data.estado,
+                ingresos_consumidos=data.ingresos_consumidos,
+                ingresos_restantes=data.ingresos_restantes,
+                dias_totales=data.dias_totales,
+                fecha_inicio=data.fecha_inicio,
+                fecha_vencimiento=data.fecha_vencimiento,
+                metodo_pago=m.metodo_pago,
+            )
+        )
+
+    return PanelDuenoOut(
+        total_activos=activos,
+        total_por_vencer=por_vencer,
+        total_sin_membresia=sin_membresia,
+        ingresos_hoy=ingresos_hoy,
+        alumnos=items,
+    )
 
 @router.get("/activa", response_model=MembresiaOut)
 def obtener_membresia_activa(

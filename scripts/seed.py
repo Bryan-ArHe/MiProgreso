@@ -6,10 +6,10 @@ import httpx
 sys.path.insert(0, os.path.realpath(os.path.join(os.path.dirname(__file__), "..")))
 
 from app.core.database import SessionLocal
-from app.models.auth import Permiso, Rol
+from app.models.auth import Permiso, Rol, Usuario
 from app.models.anamnesis import NivelExperiencia
 from app.models.ejercicio import Ejercicio
-
+from app.core.security import get_password_hash
 
 ESTRES_ARTICULAR_POR_GRUPO = {
     "pecho": ["hombro", "codo"],
@@ -273,10 +273,40 @@ def seed_ejercicios(db):
     print(f"[OK] {insertados} ejercicios curados en español con biomecánica y cues activos en Supabase.")
 
 
+def seed_admin_user(db):
+    admin_email = os.getenv("ADMIN_EMAIL", "admin@elevationgym.com")
+    admin_password = os.getenv("ADMIN_PASSWORD", "admin123!")
+
+    rol_admin = db.query(Rol).filter_by(nombre="admin").first()
+    if not rol_admin:
+        raise RuntimeError("El rol 'admin' no existe. Ejecuta seed_roles_y_permisos primero.")
+
+    admin = db.query(Usuario).filter_by(email=admin_email).first()
+    if admin:
+        if admin.rol_id != rol_admin.id:
+            admin.rol_id = rol_admin.id
+            db.commit()
+        print(f"[OK] Usuario admin verificado: {admin_email}")
+        return
+
+    nuevo_admin = Usuario(
+        rol_id=rol_admin.id,
+        nombres="Dueño",
+        apellidos="Elevation Gym",
+        email=admin_email,
+        password_hash=get_password_hash(admin_password),
+        activo=True,
+    )
+    db.add(nuevo_admin)
+    db.commit()
+    print(f"[OK] Usuario admin creado: {admin_email}")
+
+
 def main():
     db = SessionLocal()
     try:
         seed_roles_y_permisos(db)
+        seed_admin_user(db)
         seed_niveles_experiencia(db)
         seed_ejercicios(db)
     finally:
