@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session, joinedload
 
@@ -12,6 +13,7 @@ from app.schemas.rutina import EjercicioResumenOut, RutinaEjercicioOut, RutinaOu
 from app.services.routine_generator import (
     generar_rutina_personalizada,
     obtener_alternativas_ejercicio,
+    detectar_superseries_por_tiempo,
 )
 
 router = APIRouter(prefix="/rutinas", tags=["Rutinas"])
@@ -214,3 +216,85 @@ def obtener_rutina_activa(
         rutina=rutina,
         zonas_lesion=zonas_lesion,
     )
+
+@router.get("/{rutina_id}/dias/{dia_numero}/modo-hoy")
+def obtener_dia_modo_hoy(
+    rutina_id: int,
+    dia_numero: int,
+    minutos_hoy: int = Query(..., ge=20, le=120, description="Minutos disponibles solo para hoy"),
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user),
+):
+    """
+    Ajusta temporalmente la sesión de un día para encajar en `minutos_hoy`
+    sin modificar la rutina base ni la anamnesis en la base de datos.
+    """
+    rutina = (
+        db.query(Rutina)
+        .filter(Rutina.id == rutina_id, Rutina.usuario_id == current_user.id)
+        .first()
+    )
+    if not rutina:
+        raise HTTPException(status_code=404, detail="Rutina no encontrada")
+
+    detalles_dia = sorted(
+        [d for d in rutina.ejercicios if d.dia_numero == dia_numero],
+        key=lambda d: d.orden,
+    )
+    if not detalles_dia:
+        raise HTTPException(status_code=404, detail="No hay ejercicios para ese día")
+
+    anamnesis = (
+        db.query(AnamnesisUsuario)
+        .filter(AnamnesisUsuario.usuario_id == current_user.id)
+        .order_by(AnamnesisUsuario.id.desc())
+        .first()
+    )
+    objetivo = anamnesis.objetivo_principal if anamnesis else "hipertrofia"
+
+    # Si tiene <= 40 min hoy, recorta 1 serie por ejercicio (mínimo 2) y activa superseries
+    recorte_series = 1 if minutos_hoy <= 40 else 0
+    pares_ej = [
+        (d.ejercicio, max(2, d.series_objetivo - recorte_series))
+        for d in detalles_dia
+    ]
+    superseries = detectar_superseries_por_tiempo(
+        ejercicios_dia=pares_ej,
+        minutos_sesion=minutos_hoy,
+        objetivo=objetivo,
+    )
+
+    ejercicios_ajustados = []
+    for idx, (detalle, (ej, series_hoy)) in enumerate(zip(detalles_dia, pares_ej)):
+        etiqueta_ss = superseries.get(idx)
+        descanso_hoy = min(detalle.descanso_segundos, 60 if minutos_hoy <= 35 else 90)
+        nota = detalle.notas_tecnicas or ""
+
+        if etiqueta_ss:
+            nota = f"[Superserie {etiqueta_ss}] " + nota
+            if etiqueta_ss.endswith("1"):
+                descanso_hoy = 30
+
+        ejercicios_ajustados.append(
+            {
+                "id": detalle.id,
+                "orden": detalle.orden,
+                "ejercicio_id": ej.id,
+                "nombre": ej.nombre,
+                "grupo_muscular": ej.grupo_muscular,
+                "series_objetivo": series_hoy,
+                "reps_min": detalle.reps_min,
+                "reps_max": detalle.reps_max,
+                "descanso_segundos": descanso_hoy,
+                "superserie": etiqueta_ss,
+                "notas_tecnicas": nota,
+            }
+        )
+
+    return {
+        "rutina_id": rutina.id,
+        "dia_numero": dia_numero,
+        "minutos_hoy": minutos_hoy,
+        "modo_temporal": True,
+        "ejercicios": ejercicios_ajustados,
+    }

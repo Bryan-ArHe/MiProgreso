@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
-from app.routers import anamnesis, auth, routines, sesiones, membresia
+from app.routers import anamnesis, auth, routines, sesiones, membresia, perfil
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -22,6 +22,7 @@ app.include_router(anamnesis.router, prefix=settings.API_V1_STR)
 app.include_router(routines.router, prefix=settings.API_V1_STR)
 app.include_router(sesiones.router, prefix=settings.API_V1_STR)
 app.include_router(membresia.router, prefix=settings.API_V1_STR)
+app.include_router(perfil.router, prefix=settings.API_V1_STR)
 
 
 @app.get("/health", tags=["Sistema"])
