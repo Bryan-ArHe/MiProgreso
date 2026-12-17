@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.database import get_db
@@ -6,6 +7,7 @@ from app.core.security import get_current_user, require_permission
 from app.models.anamnesis import AnamnesisUsuario
 from app.models.auth import Usuario
 from app.models.entrenamiento import Rutina, RutinaEjercicio
+from app.models.ejercicio import Ejercicio
 from app.schemas.rutina import EjercicioResumenOut, RutinaEjercicioOut, RutinaOut
 from app.services.routine_generator import (
     generar_rutina_personalizada,
@@ -14,16 +16,108 @@ from app.services.routine_generator import (
 
 router = APIRouter(prefix="/rutinas", tags=["Rutinas"])
 
+class ReemplazarEjercicioIn(BaseModel):
+    nuevo_ejercicio_id: int
+
+
+@router.patch(
+    "/{rutina_id}/ejercicios/{rutina_ejercicio_id}/reemplazar",
+    response_model=RutinaOut,
+)
+def reemplazar_ejercicio_en_rutina(
+    rutina_id: int,
+    rutina_ejercicio_id: int,
+    payload: ReemplazarEjercicioIn,
+    db: Session = Depends(get_db),
+):
+    # 1. Buscar la rutina
+    rutina = db.query(Rutina).filter(Rutina.id == rutina_id).first()
+    if not rutina:
+        raise HTTPException(status_code=404, detail="Rutina no encontrada")
+
+    # 2. Buscar el detalle (fila en rutina_ejercicios)
+    detalle = (
+        db.query(RutinaEjercicio)
+        .filter(
+            RutinaEjercicio.id == rutina_ejercicio_id,
+            RutinaEjercicio.rutina_id == rutina_id,
+        )
+        .first()
+    )
+    if not detalle:
+        raise HTTPException(
+            status_code=404,
+            detail="El ejercicio no existe en esta rutina",
+        )
+
+    # 3. Verificar que el nuevo ejercicio exista y esté activo
+    nuevo = (
+        db.query(Ejercicio)
+        .filter(Ejercicio.id == payload.nuevo_ejercicio_id, Ejercicio.activo.is_(True))
+        .first()
+    )
+    if not nuevo:
+        raise HTTPException(
+            status_code=404,
+            detail="El ejercicio de reemplazo no existe o está inactivo",
+        )
+
+    # 4. Evitar duplicar un ejercicio que ya está en el mismo día
+    ya_existe_en_dia = (
+        db.query(RutinaEjercicio)
+        .filter(
+            RutinaEjercicio.rutina_id == rutina_id,
+            RutinaEjercicio.dia_numero == detalle.dia_numero,
+            RutinaEjercicio.ejercicio_id == nuevo.id,
+            RutinaEjercicio.id != detalle.id,
+        )
+        .first()
+    )
+    if ya_existe_en_dia:
+        raise HTTPException(
+            status_code=400,
+            detail="Ese ejercicio ya está programado en este mismo día",
+        )
+
+    # 5. Guardar el reemplazo en la base de datos
+    detalle.ejercicio_id = nuevo.id
+    db.commit()
+    db.refresh(rutina)
+
+    # 6. Obtener la anamnesis para recalcular alternativas coherentes
+    anamnesis = (
+        db.query(AnamnesisUsuario)
+        .filter(AnamnesisUsuario.usuario_id == rutina.usuario_id)
+        .order_by(AnamnesisUsuario.id.desc())
+        .first()
+    )
+
+    # 7. Devolver la rutina completa actualizada (lista para refrescar la UI)
+    return _serializar_rutina_con_alternativas(
+        db=db,
+        rutina=rutina,
+        zonas_lesion=anamnesis.zonas_lesion if anamnesis else None,
+        equipamiento=anamnesis.equipamiento_disponible if anamnesis else "gimnasio_completo",
+        nivel_id=anamnesis.nivel_id if anamnesis else "principiante",
+    )
+
 
 def _serializar_rutina_con_alternativas(
     db: Session,
     rutina: Rutina,
     zonas_lesion: list[str] | None = None,
+    equipamiento: str = "gimnasio_completo",
+    nivel_id: str = "principiante",
 ) -> RutinaOut:
     detalles_ordenados = sorted(
         rutina.ejercicios,
         key=lambda d: (d.dia_numero, d.orden),
     )
+
+    # Agrupar IDs por día para no sugerir como alternativa un ejercicio que ya toca ese mismo día
+    ids_por_dia: dict[int, set[int]] = {}
+    for d in detalles_ordenados:
+        ids_por_dia.setdefault(d.dia_numero, set()).add(d.ejercicio_id)
 
     ejercicios_out: list[RutinaEjercicioOut] = []
     for detalle in detalles_ordenados:
@@ -31,6 +125,9 @@ def _serializar_rutina_con_alternativas(
             db=db,
             ejercicio_base=detalle.ejercicio,
             zonas_lesion=zonas_lesion,
+            equipamiento=equipamiento,
+            nivel_id=nivel_id,
+            excluir_ids=ids_por_dia.get(detalle.dia_numero, set()),
             limite=2,
         )
 
