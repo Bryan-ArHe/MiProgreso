@@ -146,7 +146,7 @@ def actualizar_preferencias_entrenamiento(
     anamnesis = (
         db.query(AnamnesisUsuario)
         .filter(AnamnesisUsuario.usuario_id == current_user.id)
-        .order_by(AnamnesisUsuario.id.desc())
+        .order_by(AnamnesisUsuario.usuario_id.desc())
         .first()
     )
     if not anamnesis:
