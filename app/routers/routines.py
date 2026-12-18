@@ -31,9 +31,14 @@ def reemplazar_ejercicio_en_rutina(
     rutina_ejercicio_id: int,
     payload: ReemplazarEjercicioIn,
     db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user),
 ):
-    # 1. Buscar la rutina
-    rutina = db.query(Rutina).filter(Rutina.id == rutina_id).first()
+    # 1. Buscar la rutina verificando que pertenezca al usuario autenticado
+    rutina = (
+        db.query(Rutina)
+        .filter(Rutina.id == rutina_id, Rutina.usuario_id == current_user.id)
+        .first()
+    )
     if not rutina:
         raise HTTPException(status_code=404, detail="Rutina no encontrada")
 
