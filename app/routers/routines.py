@@ -1,5 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi import Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session, joinedload
 
@@ -7,105 +6,34 @@ from app.core.database import get_db
 from app.core.security import get_current_user, require_permission
 from app.models.anamnesis import AnamnesisUsuario
 from app.models.auth import Usuario
-from app.models.entrenamiento import Rutina, RutinaEjercicio
 from app.models.ejercicio import Ejercicio
+from app.models.entrenamiento import Rutina, RutinaEjercicio
+from app.routers.membresia import require_membresia_activa  
 from app.schemas.rutina import EjercicioResumenOut, RutinaEjercicioOut, RutinaOut
 from app.services.routine_generator import (
+    detectar_superseries_por_tiempo,
     generar_rutina_personalizada,
     obtener_alternativas_ejercicio,
-    detectar_superseries_por_tiempo,
 )
 
-router = APIRouter(prefix="/rutinas", tags=["Rutinas"])
+# Protege automáticamente todos los endpoints de este router con membresía activa
+router = APIRouter(
+    prefix="/rutinas",
+    tags=["Rutinas"],
+    dependencies=[Depends(require_membresia_activa)],
+)
+
 
 class ReemplazarEjercicioIn(BaseModel):
     nuevo_ejercicio_id: int
 
 
-@router.patch(
-    "/{rutina_id}/ejercicios/{rutina_ejercicio_id}/reemplazar",
-    response_model=RutinaOut,
-)
-def reemplazar_ejercicio_en_rutina(
-    rutina_id: int,
-    rutina_ejercicio_id: int,
-    payload: ReemplazarEjercicioIn,
-    db: Session = Depends(get_db),
-    current_user: Usuario = Depends(get_current_user),
-):
-    # 1. Buscar la rutina verificando que pertenezca al usuario autenticado
-    rutina = (
-        db.query(Rutina)
-        .filter(Rutina.id == rutina_id, Rutina.usuario_id == current_user.id)
-        .first()
-    )
-    if not rutina:
-        raise HTTPException(status_code=404, detail="Rutina no encontrada")
-
-    # 2. Buscar el detalle (fila en rutina_ejercicios)
-    detalle = (
-        db.query(RutinaEjercicio)
-        .filter(
-            RutinaEjercicio.id == rutina_ejercicio_id,
-            RutinaEjercicio.rutina_id == rutina_id,
-        )
-        .first()
-    )
-    if not detalle:
-        raise HTTPException(
-            status_code=404,
-            detail="El ejercicio no existe en esta rutina",
-        )
-
-    # 3. Verificar que el nuevo ejercicio exista y esté activo
-    nuevo = (
-        db.query(Ejercicio)
-        .filter(Ejercicio.id == payload.nuevo_ejercicio_id, Ejercicio.activo.is_(True))
-        .first()
-    )
-    if not nuevo:
-        raise HTTPException(
-            status_code=404,
-            detail="El ejercicio de reemplazo no existe o está inactivo",
-        )
-
-    # 4. Evitar duplicar un ejercicio que ya está en el mismo día
-    ya_existe_en_dia = (
-        db.query(RutinaEjercicio)
-        .filter(
-            RutinaEjercicio.rutina_id == rutina_id,
-            RutinaEjercicio.dia_numero == detalle.dia_numero,
-            RutinaEjercicio.ejercicio_id == nuevo.id,
-            RutinaEjercicio.id != detalle.id,
-        )
-        .first()
-    )
-    if ya_existe_en_dia:
-        raise HTTPException(
-            status_code=400,
-            detail="Ese ejercicio ya está programado en este mismo día",
-        )
-
-    # 5. Guardar el reemplazo en la base de datos
-    detalle.ejercicio_id = nuevo.id
-    db.commit()
-    db.refresh(rutina)
-
-    # 6. Obtener la anamnesis para recalcular alternativas coherentes
-    anamnesis = (
+def _obtener_ultima_anamnesis(db: Session, usuario_id: int) -> AnamnesisUsuario | None:
+    return (
         db.query(AnamnesisUsuario)
-        .filter(AnamnesisUsuario.usuario_id == rutina.usuario_id)
+        .filter(AnamnesisUsuario.usuario_id == usuario_id)
         .order_by(AnamnesisUsuario.id.desc())
         .first()
-    )
-
-    # 7. Devolver la rutina completa actualizada (lista para refrescar la UI)
-    return _serializar_rutina_con_alternativas(
-        db=db,
-        rutina=rutina,
-        zonas_lesion=anamnesis.zonas_lesion if anamnesis else None,
-        equipamiento=anamnesis.equipamiento_disponible if anamnesis else "gimnasio_completo",
-        nivel_id=anamnesis.nivel_id if anamnesis else "principiante",
     )
 
 
@@ -173,7 +101,7 @@ def generar_mi_rutina(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(require_permission("rutinas.generar")),
 ):
-    anamnesis = db.query(AnamnesisUsuario).filter_by(usuario_id=current_user.id).first()
+    anamnesis = _obtener_ultima_anamnesis(db, current_user.id)
     if not anamnesis:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -193,6 +121,8 @@ def generar_mi_rutina(
         db=db,
         rutina=rutina_cargada,
         zonas_lesion=anamnesis.zonas_lesion,
+        equipamiento=anamnesis.equipamiento_disponible or "gimnasio_completo",
+        nivel_id=anamnesis.nivel_id or "principiante",
     )
 
 
@@ -213,14 +143,120 @@ def obtener_rutina_activa(
             detail="No tienes una rutina activa asignada.",
         )
 
-    anamnesis = db.query(AnamnesisUsuario).filter_by(usuario_id=current_user.id).first()
-    zonas_lesion = anamnesis.zonas_lesion if anamnesis else []
+    anamnesis = _obtener_ultima_anamnesis(db, current_user.id)
 
     return _serializar_rutina_con_alternativas(
         db=db,
         rutina=rutina,
-        zonas_lesion=zonas_lesion,
+        zonas_lesion=anamnesis.zonas_lesion if anamnesis else None,
+        equipamiento=(
+            anamnesis.equipamiento_disponible
+            if anamnesis and anamnesis.equipamiento_disponible
+            else "gimnasio_completo"
+        ),
+        nivel_id=(
+            anamnesis.nivel_id
+            if anamnesis and anamnesis.nivel_id
+            else "principiante"
+        ),
     )
+
+
+@router.patch(
+    "/{rutina_id}/ejercicios/{rutina_ejercicio_id}/reemplazar",
+    response_model=RutinaOut,
+)
+def reemplazar_ejercicio_en_rutina(
+    rutina_id: int,
+    rutina_ejercicio_id: int,
+    payload: ReemplazarEjercicioIn,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user),
+):
+    # 1. Buscar la rutina verificando que pertenezca al usuario autenticado
+    rutina = (
+        db.query(Rutina)
+        .filter(Rutina.id == rutina_id, Rutina.usuario_id == current_user.id)
+        .first()
+    )
+    if not rutina:
+        raise HTTPException(status_code=404, detail="Rutina no encontrada")
+
+    # 2. Buscar el detalle (fila en rutina_ejercicios)
+    detalle = (
+        db.query(RutinaEjercicio)
+        .filter(
+            RutinaEjercicio.id == rutina_ejercicio_id,
+            RutinaEjercicio.rutina_id == rutina_id,
+        )
+        .first()
+    )
+    if not detalle:
+        raise HTTPException(
+            status_code=404,
+            detail="El ejercicio no existe en esta rutina",
+        )
+
+    # 3. Verificar que el nuevo ejercicio exista y esté activo
+    nuevo = (
+        db.query(Ejercicio)
+        .filter(Ejercicio.id == payload.nuevo_ejercicio_id, Ejercicio.activo.is_(True))
+        .first()
+    )
+    if not nuevo:
+        raise HTTPException(
+            status_code=404,
+            detail="El ejercicio de reemplazo no existe o está inactivo",
+        )
+
+    # 4. Evitar duplicar un ejercicio que ya está en el mismo día
+    ya_existe_en_dia = (
+        db.query(RutinaEjercicio)
+        .filter(
+            RutinaEjercicio.rutina_id == rutina_id,
+            RutinaEjercicio.dia_numero == detalle.dia_numero,
+            RutinaEjercicio.ejercicio_id == nuevo.id,
+            RutinaEjercicio.id != detalle.id,
+        )
+        .first()
+    )
+    if ya_existe_en_dia:
+        raise HTTPException(
+            status_code=400,
+            detail="Ese ejercicio ya está programado en este mismo día",
+        )
+
+    # 5. Guardar el reemplazo y recargar la rutina con sus relaciones actualizadas
+    detalle.ejercicio_id = nuevo.id
+    db.commit()
+
+    rutina_actualizada = (
+        db.query(Rutina)
+        .options(joinedload(Rutina.ejercicios).joinedload(RutinaEjercicio.ejercicio))
+        .filter(Rutina.id == rutina_id)
+        .first()
+    )
+
+    # 6. Obtener la última anamnesis para recalcular alternativas coherentes
+    anamnesis = _obtener_ultima_anamnesis(db, rutina_actualizada.usuario_id)
+
+    # 7. Devolver la rutina completa actualizada (lista para refrescar la UI)
+    return _serializar_rutina_con_alternativas(
+        db=db,
+        rutina=rutina_actualizada,
+        zonas_lesion=anamnesis.zonas_lesion if anamnesis else None,
+        equipamiento=(
+            anamnesis.equipamiento_disponible
+            if anamnesis and anamnesis.equipamiento_disponible
+            else "gimnasio_completo"
+        ),
+        nivel_id=(
+            anamnesis.nivel_id
+            if anamnesis and anamnesis.nivel_id
+            else "principiante"
+        ),
+    )
+
 
 @router.get("/{rutina_id}/dias/{dia_numero}/modo-hoy")
 def obtener_dia_modo_hoy(
@@ -236,6 +272,7 @@ def obtener_dia_modo_hoy(
     """
     rutina = (
         db.query(Rutina)
+        .options(joinedload(Rutina.ejercicios).joinedload(RutinaEjercicio.ejercicio))
         .filter(Rutina.id == rutina_id, Rutina.usuario_id == current_user.id)
         .first()
     )
@@ -249,12 +286,7 @@ def obtener_dia_modo_hoy(
     if not detalles_dia:
         raise HTTPException(status_code=404, detail="No hay ejercicios para ese día")
 
-    anamnesis = (
-        db.query(AnamnesisUsuario)
-        .filter(AnamnesisUsuario.usuario_id == current_user.id)
-        .order_by(AnamnesisUsuario.id.desc())
-        .first()
-    )
+    anamnesis = _obtener_ultima_anamnesis(db, current_user.id)
     objetivo = anamnesis.objetivo_principal if anamnesis else "hipertrofia"
 
     # Si tiene <= 40 min hoy, recorta 1 serie por ejercicio (mínimo 2) y activa superseries

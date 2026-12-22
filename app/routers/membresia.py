@@ -1,14 +1,29 @@
-from datetime import date, timedelta
-from fastapi import APIRouter, Depends, HTTPException, status
+from datetime import date, datetime, timedelta, timezone
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import get_current_user, require_role
 from app.models.auth import Usuario
 from app.models.membresia import MembresiaUsuario
-from app.schemas.membresia import MembresiaCreate, MembresiaOut, AlumnoAdminItemOut, PanelDuenoOut
+from app.schemas.membresia import (
+    AlumnoAdminItemOut,
+    MembresiaCreate,
+    MembresiaOut,
+    PanelDuenoOut,
+)
 
 router = APIRouter(prefix="/membresia", tags=["Membresía y Control de Ingreso"])
+
+BOLIVIA_TZ = timezone(timedelta(hours=-4))
+FiltroPanel = Literal["todos", "pendientes", "activos", "por_vencer", "vencidos", "inactivos"]
+
+
+def _hoy_local() -> date:
+    """Fecha actual en Bolivia (UTC-4) para evitar desfases cuando el servidor corre en UTC."""
+    return datetime.now(BOLIVIA_TZ).date()
 
 
 def _calcular_vencimiento_operativo(
@@ -29,7 +44,7 @@ def _calcular_vencimiento_operativo(
 
 
 def _serializar_membresia(m: MembresiaUsuario) -> MembresiaOut:
-    hoy = date.today()
+    hoy = _hoy_local()
     ingresos = sorted(list(m.ingresos_registrados or []))
     consumidos = len(ingresos)
     restantes = max(0, m.dias_totales - consumidos)
@@ -62,7 +77,7 @@ def _serializar_membresia(m: MembresiaUsuario) -> MembresiaOut:
         motivo = "Membresía vencida · Renueva tu pase en recepción"
     elif agotada_cupos:
         puede_ingresar = False
-        motivo = "Has completado los 30 ingresos de tu pase"
+        motivo = f"Has completado los {m.dias_totales} ingresos de tu pase"
 
     return MembresiaOut(
         id=m.id,
@@ -82,9 +97,52 @@ def _serializar_membresia(m: MembresiaUsuario) -> MembresiaOut:
     )
 
 
+def require_membresia_activa(
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user),
+) -> MembresiaOut | None:
+    """
+    Dependencia para proteger endpoints de entrenamiento/rutinas.
+    Admin y entrenador pasan libremente. Clientes requieren pase 'activa' o 'por_vencer'.
+    """
+    rol_nombre = (current_user.rol.nombre if getattr(current_user, "rol", None) else "").lower()
+    if rol_nombre in {"admin", "entrenador"}:
+        return None
+
+    membresia = (
+        db.query(MembresiaUsuario)
+        .filter(
+            MembresiaUsuario.usuario_id == current_user.id,
+            MembresiaUsuario.activa.is_(True),
+        )
+        .first()
+    )
+    if not membresia:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "codigo": "sin_membresia",
+                "mensaje": "Tu cuenta está pendiente de activación en recepción.",
+            },
+        )
+
+    data = _serializar_membresia(membresia)
+    if data.estado in {"vencida", "agotada"}:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "codigo": data.estado,
+                "mensaje": data.motivo_bloqueo or "Tu membresía ha vencido. Renueva tu pase en recepción.",
+            },
+        )
+
+    return data
+
+
 @router.post("/asignar", response_model=MembresiaOut, status_code=status.HTTP_201_CREATED)
 def asignar_o_renovar_membresia(
     payload: MembresiaCreate,
+    forzar: bool = Query(False, description="Sobrescribir incluso si ya tiene membresía activa vigente"),
     db: Session = Depends(get_db),
     _: Usuario = Depends(require_role("admin")),
 ):
@@ -92,7 +150,23 @@ def asignar_o_renovar_membresia(
     if not alumno:
         raise HTTPException(status_code=404, detail="Alumno no encontrado.")
 
-    inicio = payload.fecha_inicio or date.today()
+    actual = (
+        db.query(MembresiaUsuario)
+        .filter(
+            MembresiaUsuario.usuario_id == payload.usuario_id,
+            MembresiaUsuario.activa.is_(True),
+        )
+        .first()
+    )
+    if actual and not forzar:
+        estado_actual = _serializar_membresia(actual).estado
+        if estado_actual == "activa":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="El alumno ya tiene una membresía activa vigente.",
+            )
+
+    inicio = payload.fecha_inicio or _hoy_local()
     vencimiento = _calcular_vencimiento_operativo(
         fecha_inicio=inicio,
         dias_operativos=payload.dias_totales,
@@ -125,10 +199,15 @@ def asignar_o_renovar_membresia(
 
 @router.get("/admin/panel", response_model=PanelDuenoOut)
 def obtener_panel_dueno(
+    filtro: FiltroPanel = Query("todos"),
+    q: str = Query("", description="Buscar por nombre, apellido, correo o teléfono"),
+    dias_inactividad: int = Query(7, ge=3, le=30),
     db: Session = Depends(get_db),
     _: Usuario = Depends(require_role("admin")),
 ):
-    hoy = date.today()
+    hoy = _hoy_local()
+    termino = q.strip().lower()
+
     clientes = (
         db.query(Usuario)
         .join(Usuario.rol)
@@ -137,52 +216,101 @@ def obtener_panel_dueno(
         .all()
     )
 
+    # Una sola consulta para todas las membresías activas (evita N+1)
+    membresias_activas = (
+        db.query(MembresiaUsuario)
+        .filter(MembresiaUsuario.activa.is_(True))
+        .order_by(MembresiaUsuario.fecha_inicio.desc(), MembresiaUsuario.id.desc())
+        .all()
+    )
+    membresia_por_usuario: dict[int, MembresiaUsuario] = {}
+    for m in membresias_activas:
+        if m.usuario_id not in membresia_por_usuario:
+            membresia_por_usuario[m.usuario_id] = m
+
     activos = 0
     por_vencer = 0
     sin_membresia = 0
+    vencidos = 0
+    inactivos = 0
     ingresos_hoy = 0
     items: list[AlumnoAdminItemOut] = []
 
     for c in clientes:
-        m = (
-            db.query(MembresiaUsuario)
-            .filter(MembresiaUsuario.usuario_id == c.id, MembresiaUsuario.activa.is_(True))
-            .first()
-        )
+        m = membresia_por_usuario.get(c.id)
         nombre = f"{c.nombres} {c.apellidos}".strip()
+        telefono = getattr(c, "telefono", None)
 
         if not m:
             sin_membresia += 1
-            items.append(
-                AlumnoAdminItemOut(
-                    usuario_id=c.id,
-                    nombre_completo=nombre,
-                    email=c.email,
-                    estado="sin_membresia",
+            coincide_filtro = filtro in {"todos", "pendientes"}
+            coincide_busqueda = not termino or termino in f"{nombre} {c.email} {telefono or ''}".lower()
+            if coincide_filtro and coincide_busqueda:
+                items.append(
+                    AlumnoAdminItemOut(
+                        usuario_id=c.id,
+                        nombre_completo=nombre,
+                        email=c.email,
+                        telefono=telefono,
+                        estado="sin_membresia",
+                    )
                 )
-            )
             continue
 
         data = _serializar_membresia(m)
+        es_vigente = data.estado in {"activa", "por_vencer"}
+        es_vencido = data.estado in {"vencida", "agotada"}
+
+        ultimo_ingreso = data.ingresos_registrados[-1] if data.ingresos_registrados else None
+        referencia_asistencia = ultimo_ingreso or data.fecha_inicio
+        dias_sin_asistir = max(0, (hoy - referencia_asistencia).days) if referencia_asistencia else 0
+        es_inactivo = es_vigente and dias_sin_asistir >= dias_inactividad
+        dias_restantes = (data.fecha_vencimiento - hoy).days
+
+        # Conteos globales (siempre reflejan el gimnasio completo para los badges de pestañas)
         if hoy in data.ingresos_registrados:
             ingresos_hoy += 1
-        if data.estado == "activa":
+        if es_vigente:
             activos += 1
-        elif data.estado == "por_vencer":
-            activos += 1
+        if data.estado == "por_vencer":
             por_vencer += 1
+        if es_vencido:
+            vencidos += 1
+        if es_inactivo:
+            inactivos += 1
+
+        # Aplicar filtro de pestaña
+        if filtro == "pendientes":
+            continue
+        if filtro == "activos" and not es_vigente:
+            continue
+        if filtro == "por_vencer" and data.estado != "por_vencer":
+            continue
+        if filtro == "vencidos" and not es_vencido:
+            continue
+        if filtro == "inactivos" and not es_inactivo:
+            continue
+
+        # Aplicar búsqueda
+        if termino and termino not in f"{nombre} {c.email} {telefono or ''}".lower():
+            continue
 
         items.append(
             AlumnoAdminItemOut(
                 usuario_id=c.id,
                 nombre_completo=nombre,
                 email=c.email,
+                telefono=telefono,
                 estado=data.estado,
                 ingresos_consumidos=data.ingresos_consumidos,
                 ingresos_restantes=data.ingresos_restantes,
                 dias_totales=data.dias_totales,
                 fecha_inicio=data.fecha_inicio,
                 fecha_vencimiento=data.fecha_vencimiento,
+                dias_restantes=dias_restantes,
+                ultimo_ingreso=ultimo_ingreso,
+                dias_sin_asistir=dias_sin_asistir,
+                es_inactivo=es_inactivo,
                 metodo_pago=m.metodo_pago,
             )
         )
@@ -191,9 +319,12 @@ def obtener_panel_dueno(
         total_activos=activos,
         total_por_vencer=por_vencer,
         total_sin_membresia=sin_membresia,
+        total_vencidos=vencidos,
+        total_inactivos=inactivos,
         ingresos_hoy=ingresos_hoy,
         alumnos=items,
     )
+
 
 @router.get("/activa", response_model=MembresiaOut)
 def obtener_membresia_activa(
@@ -202,7 +333,10 @@ def obtener_membresia_activa(
 ):
     membresia = (
         db.query(MembresiaUsuario)
-        .filter(MembresiaUsuario.usuario_id == current_user.id, MembresiaUsuario.activa.is_(True))
+        .filter(
+            MembresiaUsuario.usuario_id == current_user.id,
+            MembresiaUsuario.activa.is_(True),
+        )
         .first()
     )
     if not membresia:
@@ -220,7 +354,10 @@ def registrar_ingreso_hoy(
 ):
     membresia = (
         db.query(MembresiaUsuario)
-        .filter(MembresiaUsuario.usuario_id == current_user.id, MembresiaUsuario.activa.is_(True))
+        .filter(
+            MembresiaUsuario.usuario_id == current_user.id,
+            MembresiaUsuario.activa.is_(True),
+        )
         .first()
     )
     if not membresia:
@@ -236,7 +373,7 @@ def registrar_ingreso_hoy(
             detail=estado_actual.motivo_bloqueo or "No es posible registrar ingreso hoy.",
         )
 
-    hoy = date.today()
+    hoy = _hoy_local()
     lista_actualizada = list(membresia.ingresos_registrados or [])
     lista_actualizada.append(hoy)
     membresia.ingresos_registrados = lista_actualizada

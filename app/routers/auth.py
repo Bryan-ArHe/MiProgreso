@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -10,14 +11,27 @@ from app.core.security import (
     verify_password,
 )
 from app.models.auth import Rol, Usuario
-from app.schemas.auth import Token, UsuarioCreate, UsuarioOut
+from app.schemas.auth import TelefonoUpdate, Token, UsuarioCreate, UsuarioOut
 
 router = APIRouter(prefix="/auth", tags=["Autenticación"])
 
 
+def _serializar_usuario(user: Usuario, rol_nombre: str | None = None) -> UsuarioOut:
+    return UsuarioOut(
+        id=user.id,
+        nombres=user.nombres,
+        apellidos=user.apellidos,
+        email=user.email,
+        telefono=user.telefono,
+        activo=user.activo,
+        rol_nombre=rol_nombre or user.rol.nombre,
+    )
+
+
 @router.post("/register", response_model=UsuarioOut, status_code=status.HTTP_201_CREATED)
 def register_user(user_in: UsuarioCreate, db: Session = Depends(get_db)):
-    if db.query(Usuario).filter(Usuario.email == user_in.email).first():
+    email_norm = user_in.email.strip().lower()
+    if db.query(Usuario).filter(func.lower(Usuario.email) == email_norm).first():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="El correo electrónico ya está registrado",
@@ -34,21 +48,15 @@ def register_user(user_in: UsuarioCreate, db: Session = Depends(get_db)):
         rol_id=rol_cliente.id,
         nombres=user_in.nombres,
         apellidos=user_in.apellidos,
-        email=user_in.email,
+        email=email_norm,
+        telefono=user_in.telefono,
         password_hash=get_password_hash(user_in.password),
     )
     db.add(nuevo_usuario)
     db.commit()
     db.refresh(nuevo_usuario)
 
-    return UsuarioOut(
-        id=nuevo_usuario.id,
-        nombres=nuevo_usuario.nombres,
-        apellidos=nuevo_usuario.apellidos,
-        email=nuevo_usuario.email,
-        activo=nuevo_usuario.activo,
-        rol_nombre=rol_cliente.nombre,
-    )
+    return _serializar_usuario(nuevo_usuario, rol_nombre=rol_cliente.nombre)
 
 
 @router.post("/login", response_model=Token)
@@ -56,7 +64,8 @@ def login(
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db),
 ):
-    user = db.query(Usuario).filter(Usuario.email == form_data.username).first()
+    email_norm = form_data.username.strip().lower()
+    user = db.query(Usuario).filter(func.lower(Usuario.email) == email_norm).first()
     if not user or not verify_password(form_data.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -74,11 +83,16 @@ def login(
 
 @router.get("/me", response_model=UsuarioOut)
 def read_current_user(current_user: Usuario = Depends(get_current_user)):
-    return UsuarioOut(
-        id=current_user.id,
-        nombres=current_user.nombres,
-        apellidos=current_user.apellidos,
-        email=current_user.email,
-        activo=current_user.activo,
-        rol_nombre=current_user.rol.nombre,
-    )
+    return _serializar_usuario(current_user)
+
+
+@router.patch("/me/telefono", response_model=UsuarioOut)
+def update_current_user_phone(
+    payload: TelefonoUpdate,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user),
+):
+    current_user.telefono = payload.telefono
+    db.commit()
+    db.refresh(current_user)
+    return _serializar_usuario(current_user)

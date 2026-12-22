@@ -42,6 +42,7 @@ class Usuario(Base):
     nombres = Column(String(100), nullable=False)
     apellidos = Column(String(100), nullable=False)
     email = Column(String(150), unique=True, index=True, nullable=False)
+    telefono = Column(String(20), nullable=True, index=True)
     password_hash = Column(String(255), nullable=False)
     activo = Column(Boolean, default=True, nullable=False)
     fecha_creacion = Column(DateTime, default=datetime.utcnow, nullable=False)
