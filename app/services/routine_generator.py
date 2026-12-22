@@ -35,6 +35,42 @@ DISTRIBUCION_SPLITS = {
     },
 }
 
+GRUPOS_GRANDES = {"cuadriceps", "isquiotibiales", "gluteos", "pecho", "espalda"}
+GRUPOS_PEQUENOS = {"hombro_empuje", "hombro_lateral", "biceps", "triceps", "pantorrillas", "abdomen"}
+
+REGLAS_NIVEL = {
+    "principiante": {
+        "max_ejercicios_sesion": 6,
+        "max_ej_grande_dia": 2,
+        "max_ej_pequeno_dia": 1,
+        "series_semanales_grande": 12,
+        "series_semanales_pequeno": 8,
+        "rir_delta": 1,
+        "penalizar_repeticion_semana": 0.0,
+        "series_base": 3,
+    },
+    "intermedio": {
+        "max_ejercicios_sesion": 7,
+        "max_ej_grande_dia": 3,
+        "max_ej_pequeno_dia": 2,
+        "series_semanales_grande": 15,
+        "series_semanales_pequeno": 10,
+        "rir_delta": 0,
+        "penalizar_repeticion_semana": 6.0,
+        "series_base": 4,
+    },
+    "avanzado": {
+        "max_ejercicios_sesion": 8,
+        "max_ej_grande_dia": 3,
+        "max_ej_pequeno_dia": 2,
+        "series_semanales_grande": 18,
+        "series_semanales_pequeno": 12,
+        "rir_delta": -1,
+        "penalizar_repeticion_semana": 6.0,
+        "series_base": 4,
+    },
+}
+
 PARAMETROS_OBJETIVO = {
     "fuerza": {"reps_min": 4, "reps_max": 6, "rir": 2, "descanso": 180, "tempo": "2-1-X-0"},
     "hipertrofia": {"reps_min": 8, "reps_max": 12, "rir": 2, "descanso": 150, "tempo": "2-0-1-0"},
@@ -42,7 +78,6 @@ PARAMETROS_OBJETIVO = {
     "salud": {"reps_min": 10, "reps_max": 15, "rir": 3, "descanso": 120, "tempo": "2-0-2-0"},
 }
 
-# Prioridad biomecánica para ordenar la sesión de mayor a menor demanda neural/sistémica
 ORDEN_GRUPO_SESION = {
     "cuadriceps": 1,
     "isquiotibiales": 2,
@@ -55,6 +90,7 @@ ORDEN_GRUPO_SESION = {
     "triceps": 9,
     "pantorrillas": 10,
     "abdomen": 11,
+    "cardio": 12,
 }
 
 PARES_ANTAGONISTAS = {
@@ -87,7 +123,6 @@ def filtrar_ejercicios_seguros(
     lesiones_set = {z.strip().lower() for z in (zonas_lesion or [])}
     equip_lower = (equipamiento or "gimnasio_completo").strip().lower()
 
-    # 1. Restricción dura de equipamiento (nunca hacer fallback a máquinas de gym)
     equipos_permitidos = {
         "casa": {"peso_corporal", "mancuernas", "banda", "pesa_rusa"},
         "peso_corporal": {"peso_corporal"},
@@ -110,10 +145,11 @@ def filtrar_ejercicios_seguros(
         seguros.append(ej)
 
     if equip_lower not in equipos_permitidos:
-        gym_top = [ej for ej in seguros if ej.prioridad_gym <= 2]
+        gym_top = [ej for ej in seguros if ej.prioridad_gym <= 2 or ej.grupo_muscular == "cardio"]
         return gym_top if len(gym_top) >= 20 else seguros
 
     return seguros
+
 
 def obtener_alternativas_ejercicio(
     db: Session,
@@ -124,10 +160,6 @@ def obtener_alternativas_ejercicio(
     excluir_ids: set[int] | None = None,
     limite: int = 2,
 ) -> list[Ejercicio]:
-    """
-    Devuelve hasta `limite` ejercicios alternativos seguros respetando:
-    lesiones, nivel y equipamiento. Prioriza mismo grupo + mismo patrón + distinto equipo.
-    """
     lesiones_set = {z.strip().lower() for z in (zonas_lesion or [])}
     equip_lower = (equipamiento or "gimnasio_completo").strip().lower()
     excluidos = set(excluir_ids or set())
@@ -186,8 +218,8 @@ def obtener_alternativas_ejercicio(
     seguros.sort(key=puntuar, reverse=True)
     return seguros[:limite]
 
+
 def calcular_frecuencia_semanal_grupos(plantilla_dias: dict[int, list[str]], dias_semana: int) -> dict[str, int]:
-    """Cuenta cuántas veces aparece cada grupo muscular en la semana para repartir series equilibradamente."""
     frecuencia: dict[str, int] = {}
     for dia in range(1, dias_semana + 1):
         for grupo in set(plantilla_dias.get(dia, plantilla_dias[1])):
@@ -200,25 +232,20 @@ def seleccionar_mejor_candidato(
     usados_semana: set[int],
     patrones_hoy: set[str],
     preferir_multiarticular: bool,
+    penalizacion_repeticion: float = 6.0,
 ) -> Ejercicio:
-    """Puntúa candidatos evitando repetir ejercicios de la semana o patrones duplicados en el mismo día."""
     def score(ej: Ejercicio) -> float:
         puntos = 10.0
-        # Penalizar fuertemente si ya se usó esta semana (fomenta variedad de ángulos)
         if ej.id in usados_semana:
-            puntos -= 6.0
-        # Penalizar si ya hicimos ese mismo patrón hoy (ej. dos presses planos)
+            puntos -= penalizacion_repeticion
         if ej.patron_movimiento and ej.patron_movimiento in patrones_hoy:
             puntos -= 4.0
-        # Bonificar multiarticulares al inicio de cada grupo
         if preferir_multiarticular and ej.mecanica == "multiarticular":
             puntos += 3.0
         elif not preferir_multiarticular and ej.mecanica == "analitico":
             puntos += 2.0
-        # Bonificar prioridad técnica en gimnasio
         if ej.prioridad_gym == 1:
             puntos += 2.0
-        # Pequeño ruido controlado para que no genere siempre idéntica rutina entre usuarios
         puntos += random.uniform(0, 1.5)
         return puntos
 
@@ -237,11 +264,6 @@ def detectar_superseries_por_tiempo(
     minutos_sesion: int,
     objetivo: str,
 ) -> dict[int, str]:
-    """
-    Si el usuario tiene poco tiempo (<= 45 min) y no busca fuerza máxima,
-    agrupa pares antagonistas analíticos/secundarios en superseries (A1/A2).
-    Retorna un mapa {indice_ejercicio: etiqueta_superserie}.
-    """
     if minutos_sesion > 45 or objetivo == "fuerza":
         return {}
 
@@ -253,7 +275,6 @@ def detectar_superseries_por_tiempo(
         if i in usados:
             continue
         ej_a, _ = ejercicios_dia[i]
-        # Evitar superseriar dos multiarticulares pesados de tren inferior
         if ej_a.mecanica == "multiarticular" and ej_a.grupo_muscular in {"cuadriceps", "isquiotibiales"}:
             continue
 
@@ -272,6 +293,82 @@ def detectar_superseries_por_tiempo(
     return etiquetas
 
 
+def agregar_bloque_cardio_metcon(
+    db: Session,
+    rutina_id: int,
+    dia: int,
+    orden_inicial: int,
+    candidatos_cardio: list[Ejercicio],
+    tiempo_sobrante_min: int,
+    nivel_id: str,
+    objetivo: str,
+) -> None:
+    """
+    Agrega un bloque final de acondicionamiento si sobran >= 8 min y el objetivo no es fuerza.
+    Prioriza un mini-metcon de 2 ejercicios sin equipamiento por intervalos; si no existen,
+    usa cardio continuo en máquina (Zona 2).
+    """
+    if not candidatos_cardio or tiempo_sobrante_min < 8 or objetivo == "fuerza":
+        return
+
+    equipos_sin_maquina = {"peso_corporal", "bodyweight", "sin_equipo", "ninguno", ""}
+    cardio_metcon = [
+        ej for ej in candidatos_cardio
+        if (ej.equipo_requerido or "").strip().lower() in equipos_sin_maquina
+    ]
+
+    if cardio_metcon:
+        elegidos = random.sample(cardio_metcon, k=min(2, len(cardio_metcon)))
+        es_intenso = objetivo == "perdida_grasa" or nivel_id in {"intermedio", "avanzado"}
+        trabajo_seg = 40 if es_intenso else 30
+        descanso_seg = 20 if es_intenso else 30
+        min_bloque = min(12, max(8, int(tiempo_sobrante_min)))
+        rondas_por_ej = max(3, min_bloque // len(elegidos))
+
+        for idx, ej in enumerate(elegidos):
+            etiqueta = f"M{idx + 1}"
+            detalle_metcon = RutinaEjercicio(
+                rutina_id=rutina_id,
+                ejercicio_id=ej.id,
+                dia_numero=dia,
+                orden=orden_inicial + idx,
+                series_objetivo=rondas_por_ej,
+                reps_min=trabajo_seg,
+                reps_max=trabajo_seg,
+                rir_objetivo=3 if not es_intenso else 2,
+                tempo="intervalos",
+                descanso_segundos=descanso_seg,
+                notas_tecnicas=(
+                    f"[Mini-Metcon {etiqueta}] Alterna los ejercicios: {trabajo_seg}s trabajo / "
+                    f"{descanso_seg}s descanso ({rondas_por_ej} rondas c/u, ~{min_bloque} min totales). "
+                    "Mantén ritmo constante sin comprometer la técnica."
+                ),
+            )
+            db.add(detalle_metcon)
+        return
+
+    # Fallback: cardio continuo en máquina aeróbica (Zona 2)
+    ej_cardio = random.choice(candidatos_cardio)
+    min_cardio = min(20, max(10, int(tiempo_sobrante_min)))
+    detalle_cardio = RutinaEjercicio(
+        rutina_id=rutina_id,
+        ejercicio_id=ej_cardio.id,
+        dia_numero=dia,
+        orden=orden_inicial,
+        series_objetivo=1,
+        reps_min=min_cardio,
+        reps_max=min_cardio,
+        rir_objetivo=3,
+        tempo="continuo",
+        descanso_segundos=0,
+        notas_tecnicas=(
+            f"Cardio post-pesas: {min_cardio} min a intensidad baja/moderada (Zona 2, "
+            "que te permita hablar sin ahogarte) para completar la sesión sin fatiga extra."
+        ),
+    )
+    db.add(detalle_cardio)
+
+
 def generar_rutina_personalizada(
     db: Session,
     anamnesis: AnamnesisUsuario,
@@ -280,9 +377,9 @@ def generar_rutina_personalizada(
     split_tipo = elegir_split(anamnesis.dias_semana)
     plantilla_dias = DISTRIBUCION_SPLITS[split_tipo]
     params = PARAMETROS_OBJETIVO.get(anamnesis.objetivo_principal, PARAMETROS_OBJETIVO["hipertrofia"])
+    reglas = REGLAS_NIVEL.get(anamnesis.nivel_id, REGLAS_NIVEL["principiante"])
 
-    nivel = anamnesis.nivel
-    volumen_objetivo_semanal = (nivel.series_semanales_min + nivel.series_semanales_max) // 2
+    rir_sesion = max(0, min(4, params["rir"] + reglas["rir_delta"]))
     frecuencia_grupos = calcular_frecuencia_semanal_grupos(plantilla_dias, anamnesis.dias_semana)
 
     ejercicios_disponibles = filtrar_ejercicios_seguros(
@@ -291,6 +388,7 @@ def generar_rutina_personalizada(
         equipamiento=anamnesis.equipamiento_disponible,
         nivel_id=anamnesis.nivel_id,
     )
+    candidatos_cardio = [ej for ej in ejercicios_disponibles if ej.grupo_muscular == "cardio"]
 
     db.query(Rutina).filter(
         Rutina.usuario_id == anamnesis.usuario_id,
@@ -325,23 +423,38 @@ def generar_rutina_personalizada(
         usados_en_dia: set[int] = set()
         patrones_en_dia: set[str] = set()
         series_en_dia_por_grupo: dict[str, int] = {}
+        ejercicios_en_dia_por_grupo: dict[str, int] = {}
         tiempo_usado_seg = 0
 
-        # Hacemos hasta 2 rondas sobre los grupos del día si sobra tiempo y falta volumen
         for ronda in range(2):
-            for grupo in grupos_del_dia:
-                freq = max(1, frecuencia_grupos.get(grupo, 1))
-                # Cuota de series directas que le corresponde a este grupo en la sesión de hoy
-                cuota_series_hoy = min(8, math.ceil(volumen_objetivo_semanal / freq))
+            if len(ejercicios_dia) >= reglas["max_ejercicios_sesion"]:
+                break
 
-                # Grupos secundarios pequeños necesitan menos volumen directo si ya recibieron trabajo indirecto
-                if grupo in {"biceps", "triceps", "hombro_lateral"} and volumen_total_semanal.get(grupo, 0.0) >= nivel.series_semanales_max:
+            for grupo in grupos_del_dia:
+                if len(ejercicios_dia) >= reglas["max_ejercicios_sesion"]:
+                    break
+
+                es_grande = grupo in GRUPOS_GRANDES
+                max_ej_grupo = (
+                    1 if (es_grande and split_tipo == "full_body" and anamnesis.nivel_id == "principiante")
+                    else (reglas["max_ej_grande_dia"] if es_grande else reglas["max_ej_pequeno_dia"])
+                )
+                if ejercicios_en_dia_por_grupo.get(grupo, 0) >= max_ej_grupo:
+                    continue
+
+                vol_semanal_grupo = (
+                    reglas["series_semanales_grande"] if es_grande else reglas["series_semanales_pequeno"]
+                )
+                freq = max(1, frecuencia_grupos.get(grupo, 1))
+                cuota_series_hoy = min(8, math.ceil(vol_semanal_grupo / freq))
+
+                if grupo in {"biceps", "triceps", "hombro_lateral"} and volumen_total_semanal.get(grupo, 0.0) >= vol_semanal_grupo:
                     continue
 
                 if series_en_dia_por_grupo.get(grupo, 0) >= cuota_series_hoy:
                     continue
 
-                if volumen_directo_semanal.get(grupo, 0) >= nivel.series_semanales_max:
+                if volumen_directo_semanal.get(grupo, 0) >= vol_semanal_grupo:
                     continue
 
                 candidatos = [
@@ -356,9 +469,10 @@ def generar_rutina_personalizada(
                     usados_semana=usados_semana,
                     patrones_hoy=patrones_en_dia,
                     preferir_multiarticular=(ronda == 0),
+                    penalizacion_repeticion=reglas["penalizar_repeticion_semana"],
                 )
 
-                series_base = 3 if anamnesis.nivel_id == "principiante" else 4
+                series_base = reglas["series_base"]
                 restante_hoy = cuota_series_hoy - series_en_dia_por_grupo.get(grupo, 0)
                 series = max(2, min(series_base, restante_hoy))
 
@@ -377,13 +491,13 @@ def generar_rutina_personalizada(
                 ejercicios_dia.append((elegido, series))
                 tiempo_usado_seg += tiempo_ej
                 series_en_dia_por_grupo[grupo] = series_en_dia_por_grupo.get(grupo, 0) + series
+                ejercicios_en_dia_por_grupo[grupo] = ejercicios_en_dia_por_grupo.get(grupo, 0) + 1
 
                 volumen_directo_semanal[grupo] = volumen_directo_semanal.get(grupo, 0) + series
                 volumen_total_semanal[grupo] = volumen_total_semanal.get(grupo, 0.0) + series
                 for sec in (elegido.musculos_secundarios or []):
                     volumen_total_semanal[sec] = volumen_total_semanal.get(sec, 0.0) + (series * 0.5)
 
-        # Ordenamiento inteligente: multiarticular primero, luego jerarquía muscular (pierna -> torso -> brazos -> core)
         ejercicios_dia.sort(
             key=lambda item: (
                 0 if item[0].mecanica == "multiarticular" else 1,
@@ -391,7 +505,6 @@ def generar_rutina_personalizada(
             )
         )
 
-        # Detectar superseries si la sesión es corta (<= 45 min) y no es fuerza máxima
         superseries = detectar_superseries_por_tiempo(
             ejercicios_dia=ejercicios_dia,
             minutos_sesion=anamnesis.minutos_por_sesion,
@@ -407,7 +520,7 @@ def generar_rutina_personalizada(
                 reps_min, reps_max = 30, 45
                 descanso = 60
                 nota_progresion = (
-                    f"Isométrico: sostener {reps_min}-{reps_max} seg @ RIR {params['rir']}. "
+                    f"Isométrico: sostener {reps_min}-{reps_max} seg @ RIR {rir_sesion}. "
                     f"Al completar {series}×{reps_max}s con control, añade 5 seg o carga externa."
                 )
             else:
@@ -415,7 +528,7 @@ def generar_rutina_personalizada(
                 reps_max = params["reps_max"] + (3 if es_analitico and anamnesis.objetivo_principal != "fuerza" else 0)
                 descanso = 90 if es_analitico else params["descanso"]
                 nota_progresion = (
-                    f"Doble progresión: {reps_min}-{reps_max} reps @ RIR {params['rir']}. "
+                    f"Doble progresión: {reps_min}-{reps_max} reps @ RIR {rir_sesion}. "
                     f"Al completar {series}×{reps_max} con técnica limpia, sube 2.5 kg."
                 )
 
@@ -432,12 +545,24 @@ def generar_rutina_personalizada(
                 series_objetivo=series,
                 reps_min=reps_min,
                 reps_max=reps_max,
-                rir_objetivo=params["rir"],
+                rir_objetivo=rir_sesion,
                 tempo=params["tempo"],
                 descanso_segundos=descanso,
                 notas_tecnicas=nota_progresion,
             )
             db.add(detalle)
+
+        tiempo_sobrante_min = (presupuesto_tiempo_seg - tiempo_usado_seg) // 60
+        agregar_bloque_cardio_metcon(
+            db=db,
+            rutina_id=nueva_rutina.id,
+            dia=dia,
+            orden_inicial=len(ejercicios_dia) + 1,
+            candidatos_cardio=candidatos_cardio,
+            tiempo_sobrante_min=tiempo_sobrante_min,
+            nivel_id=anamnesis.nivel_id,
+            objetivo=anamnesis.objetivo_principal,
+        )
 
     db.commit()
     db.refresh(nueva_rutina)
