@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
+from sqlalchemy import UUID
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.database import get_db
@@ -28,11 +29,10 @@ class ReemplazarEjercicioIn(BaseModel):
     nuevo_ejercicio_id: int
 
 
-def _obtener_ultima_anamnesis(db: Session, usuario_id: int) -> AnamnesisUsuario | None:
+def _obtener_ultima_anamnesis(db: Session, usuario_id: UUID) -> AnamnesisUsuario | None:
     return (
         db.query(AnamnesisUsuario)
         .filter(AnamnesisUsuario.usuario_id == usuario_id)
-        .order_by(AnamnesisUsuario.id.desc())
         .first()
     )
 
